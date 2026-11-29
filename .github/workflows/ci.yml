@@ -1,0 +1,16 @@
+name: CI
+on:
+  push: { branches: [main] }
+  pull_request:
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build both products for the iOS Simulator
+        run: |
+          for scheme in SpecimoScreens SpecimoSnapshot; do
+            xcodebuild build -scheme "$scheme" -destination 'generic/platform=iOS Simulator' -quiet
+          done
