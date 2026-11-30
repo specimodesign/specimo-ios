@@ -32,7 +32,7 @@ public enum SpecimoSnapshot {
     let snap = try app.snapshot()
     func walk(_ s: XCUIElementSnapshot) {
       let id = s.identifier
-      let role = role(of: s.elementType)
+      let role = role(of: s.elementType, value: s.value as? String)
       if id != "specimo-screen-root", (!id.isEmpty || role == "textbox" || role == "switch" || (role != nil && !(s.label.isEmpty && s.title.isEmpty))) {
         let f = s.frame
         var e: [String: Any] = ["role": role ?? NSNull(), "label": s.label, "frame": [f.minX - area.minX, f.minY - area.minY, f.width, f.height]]
@@ -68,7 +68,12 @@ public enum SpecimoSnapshot {
     return file
   }
 
-  static func role(of t: XCUIElement.ElementType) -> String? {
+  /// React Native reports checkboxes and radios as "Other" with the role in the value ("checkbox, checked").
+  static func role(of t: XCUIElement.ElementType, value: String? = nil) -> String? {
+    if t == .other, let v = value?.lowercased() {
+      if v.hasPrefix("checkbox") { return "checkbox" }
+      if v.hasPrefix("radio") { return "radio" }
+    }
     switch t {
     case .button: return "button"
     case .link: return "link"
