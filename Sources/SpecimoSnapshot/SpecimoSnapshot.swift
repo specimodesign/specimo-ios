@@ -20,8 +20,10 @@ public enum SpecimoSnapshot {
   }
 
   @discardableResult
-  public static func capture(_ app: XCUIApplication, screen: String, state: String = "default", dark: Bool = false, timeout: TimeInterval = 10, directory: URL? = nil) throws -> URL {
+  public static func capture(_ app: XCUIApplication, screen: String, state: String = "default", dark: Bool = false, locale: String? = nil, timeout: TimeInterval = 10, directory: URL? = nil) throws -> URL {
     app.launchArguments = ["-specimoScreen", screen, "-specimoState", state, "-AppleInterfaceStyle", dark ? "Dark" : "Light"]
+    // DSGN-285: the app runs in this language and region, and the check compares with the design in the same locale.
+    if let locale { app.launchArguments += ["-AppleLanguages", "(\(locale))", "-AppleLocale", locale.replacingOccurrences(of: "-", with: "_")] }
     app.launch()
     let root = app.descendants(matching: .any)["specimo-screen-root"]
     guard root.waitForExistence(timeout: timeout) else { throw Failure.screenNotShown(screen) }
@@ -59,9 +61,10 @@ public enum SpecimoSnapshot {
     let env = ProcessInfo.processInfo.environment["SPECIMO_SNAPSHOTS_DIR"]
     let dir = directory ?? (env.map { URL(fileURLWithPath: $0) } ?? URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("specimo-snapshots"))
     try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-    let base = "\(screen).\(state).\(dark ? "dark" : "light").ios"
+    let base = "\(screen).\(state).\(dark ? "dark" : "light")\(locale.map { ".\($0)" } ?? "").ios"
     try png.write(to: dir.appendingPathComponent("\(base).png"))
-    let json: [String: Any] = ["format": 1, "platform": "ios", "screen": screen, "state": state, "theme": dark ? "dark" : "light", "width": area.width, "height": area.height, "image": "\(base).png", "elements": elements]
+    var json: [String: Any] = ["format": 1, "platform": "ios", "screen": screen, "state": state, "theme": dark ? "dark" : "light", "width": area.width, "height": area.height, "image": "\(base).png", "elements": elements]
+    if let locale { json["locale"] = locale }
     let file = dir.appendingPathComponent("\(base).specimo.json")
     try JSONSerialization.data(withJSONObject: json, options: [.prettyPrinted, .sortedKeys]).write(to: file)
     app.terminate()

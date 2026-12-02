@@ -5,7 +5,7 @@
 In Xcode: **File → Add Package Dependencies…** → `https://github.com/specimodesign/specimo-ios`. Add **SpecimoScreens** to your app target and **SpecimoSnapshot** to your UI test target. Or in `Package.swift`:
 
 ```swift
-.package(url: "https://github.com/specimodesign/specimo-ios", from: "0.1.0")
+.package(url: "https://github.com/specimodesign/specimo-ios", from: "0.2.0")
 ```
 
 Docs: https://specimo.design/docs/shipped-parity
