@@ -16,11 +16,22 @@ import SwiftUI
 public struct SpecimoScreenHost<Content: View>: View {
   public typealias Screen = (_ state: String) -> AnyView
   let screens: [String: Screen]
+  let measuredTree: Bool
   let content: () -> Content
-  public init(screens: [String: Screen], @ViewBuilder content: @escaping () -> Content) {
+  /// `measuredTree`: also hand the screen's layout, colours and type, as the code declares them, to the UI test
+  /// (imports then use those values and not ones estimated from frames). Pass `false` to leave it out.
+  public init(screens: [String: Screen], measuredTree: Bool = true, @ViewBuilder content: @escaping () -> Content) {
     self.screens = screens
+    self.measuredTree = measuredTree
     self.content = content
   }
+
+  #if canImport(UIKit)
+  @State private var published: PublishedTree?
+  @State private var probe = ProbeBox()
+  @Environment(\.colorScheme) private var colorScheme
+  @Environment(\.layoutDirection) private var layoutDirection
+  #endif
 
   private static func arg(_ name: String) -> String? {
     let a = ProcessInfo.processInfo.arguments
@@ -31,9 +42,7 @@ public struct SpecimoScreenHost<Content: View>: View {
   public var body: some View {
     if let key = Self.arg("-specimoScreen") {
       if let screen = screens[key] {
-        screen(Self.arg("-specimoState") ?? "default")
-          // The content area (inside the safe area) the snapshot crops to.
-          .background(Color.clear.accessibilityElement().accessibilityIdentifier("specimo-screen-root"))
+        shown(screen(Self.arg("-specimoState") ?? "default"))
       } else {
         Text("Specimo: no screen \"\(key)\" registered in SpecimoScreenHost").accessibilityIdentifier("specimo-screen-missing")
       }
@@ -42,6 +51,37 @@ public struct SpecimoScreenHost<Content: View>: View {
     }
   }
 }
+
+extension SpecimoScreenHost {
+  @ViewBuilder
+  private func shown(_ view: AnyView) -> some View {
+    let marked = view
+      // The content area (inside the safe area) the snapshot crops to.
+      .background(Color.clear.accessibilityElement().accessibilityIdentifier("specimo-screen-root"))
+    #if canImport(UIKit)
+    if measuredTree {
+      marked
+        .background(TreeElements(tree: published))
+        .background(WindowProbe { probe.view = $0 }.frame(width: 0, height: 0))
+        .onAppear {
+          // After the screen has laid out: one turn of the run loop is not enough for a UIKit view controller.
+          DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+            published = publishTree(of: view, window: probe.view?.window, dark: colorScheme == .dark, rtl: layoutDirection == .rightToLeft)
+          }
+        }
+    } else {
+      marked.background(TreeElements(tree: .missing("turned off in the app")))
+    }
+    #else
+    marked
+    #endif
+  }
+}
+
+#if canImport(UIKit)
+import UIKit
+final class ProbeBox { weak var view: UIView? }
+#endif
 
 // MARK: - Component identity
 

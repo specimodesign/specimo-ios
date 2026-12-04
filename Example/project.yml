@@ -1,0 +1,29 @@
+# The example app of the Specimo iOS helper: four screens behind SpecimoScreenHost, and UI tests that capture them
+# through the real path (app process → accessibility → UI test → snapshot). Generate the project with XcodeGen:
+#   cd Example && xcodegen generate
+#   xcodebuild test -project SpecimoExample.xcodeproj -scheme SpecimoExample -destination 'platform=iOS Simulator,name=iPhone 17 Pro'
+name: SpecimoExample
+options:
+  bundleIdPrefix: design.specimo.example
+  deploymentTarget: { iOS: "16.0" }
+packages:
+  Specimo: { path: .. }
+targets:
+  SpecimoExample:
+    type: application
+    platform: iOS
+    sources: [App, ../Tests/SpecimoScreensTests/Screens.swift]
+    dependencies: [{ package: Specimo, product: SpecimoScreens }]
+    settings:
+      base: { GENERATE_INFOPLIST_FILE: YES, INFOPLIST_KEY_UILaunchScreen_Generation: YES, PRODUCT_BUNDLE_IDENTIFIER: design.specimo.example.app }
+  SpecimoExampleUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies: [{ target: SpecimoExample }, { package: Specimo, product: SpecimoSnapshot }]
+    settings:
+      base: { GENERATE_INFOPLIST_FILE: YES, PRODUCT_BUNDLE_IDENTIFIER: design.specimo.example.uitests }
+schemes:
+  SpecimoExample:
+    build: { targets: { SpecimoExample: all, SpecimoExampleUITests: [test] } }
+    test: { targets: [SpecimoExampleUITests] }

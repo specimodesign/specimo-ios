@@ -2,3 +2,5 @@
 .swiftpm/
 *.xcodeproj/xcuserdata/
 DerivedData/
+# generated with XcodeGen from Example/project.yml
+Example/SpecimoExample.xcodeproj/

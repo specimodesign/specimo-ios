@@ -15,5 +15,6 @@ let package = Package(
   targets: [
     .target(name: "SpecimoScreens"),
     .target(name: "SpecimoSnapshot", linkerSettings: [.linkedFramework("XCTest")]),
+    .testTarget(name: "SpecimoScreensTests", dependencies: ["SpecimoScreens", "SpecimoSnapshot"], resources: [.copy("Fixtures")]),
   ]
 )
